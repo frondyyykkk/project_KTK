@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Калькулятор ИМТ — питание, спорт и режим дня</title>
+<meta name="description" content="Калькулятор ИМТ с персональными рекомендациями по питанию, тренировкам и режиму дня. Светлая и тёмная темы." />
+<style>
+  :root {
+    --bg: radial-gradient(circle at top left, #c9c1ff 0%, #e4e4ff 40%, #f7e9ff 100%);
+    --fg: #0f172a;
+    --muted: #64748b;
+    --card: rgba(255,255,255,0.7);
+    --card-border: rgba(255,255,255,0.5);
+    --surface: rgba(255,255,255,0.55);
+    --input-bg: rgba(255,255,255,0.8);
+    --border: #e2e8f0;
+    --primary: #0f172a;
+    --primary-fg: #ffffff;
+    --primary-shadow: rgba(15,23,42,0.25);
+    --shadow-soft: 0 32px 64px -16px rgba(80,60,160,0.12);
+    --shadow-glow: 0 20px 50px -10px rgba(80,60,160,0.25);
+
+    --bmi-blue: #3aa1e0;
+    --bmi-blue-fg: #ffffff;
+    --bmi-green: #2dbb7c;
+    --bmi-green-fg: #ffffff;
+    --bmi-amber: #f3b340;
+    --bmi-amber-fg: #2b1f08;
+    --bmi-red: #e35353;
+    --bmi-red-fg: #ffffff;
+  }
+
+  html.dark {
+    --bg: radial-gradient(circle at top left, #2b2546 0%, #1b1838 45%, #2a1f48 100%);
+    --fg: #f1ecff;
+    --muted: #b5acd5;
+    --card: rgba(60,52,100,0.55);
+    --card-border: rgba(255,255,255,0.08);
+    --surface: rgba(255,255,255,0.05);
+    --input-bg: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.12);
+    --primary: #a394ff;
+    --primary-fg: #1a1338;
+    --primary-shadow: rgba(120,90,220,0.45);
+    --shadow-soft: 0 32px 64px -16px rgba(10,5,30,0.55);
+    --shadow-glow: 0 20px 50px -10px rgba(130,90,230,0.4);
+
+    --bmi-blue: #6cb6e8;
+    --bmi-blue-fg: #0d2030;
+    --bmi-green: #5ed29a;
+    --bmi-green-fg: #0b2418;
+    --bmi-amber: #f3c46a;
+    --bmi-amber-fg: #2b1f08;
+    --bmi-red: #ef7a7a;
+    --bmi-red-fg: #2d0d0d;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    background-attachment: fixed;
+    color: var(--fg);
+    min-height: 100vh;
+    transition: background 0.4s, color 0.3s;
+  }
+
+  main {
+    position: relative;
+    padding: 40px 16px 60px;
+    overflow: hidden;
+    min-height: 100vh;
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .blob-1 { top: -120px; left: -120px; width: 380px; height: 380px; background: rgba(120,90,220,0.18); }
+  .blob-2 { bottom: -160px; right: -160px; width: 460px; height: 460px; background: rgba(220,120,200,0.22); }
+
+  .container { position: relative; max-width: 880px; margin: 0 auto; }
+
+  .theme-toggle {
+    position: absolute; top: 0; right: 0; z-index: 10;
+    width: 48px; height: 48px;
+    border-radius: 16px;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--fg);
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px var(--primary-shadow);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .theme-toggle:hover { transform: translateY(-2px); box-shadow: 0 14px 34px var(--primary-shadow); }
+  .theme-toggle:active { transform: scale(0.95); }
+  .theme-toggle svg { width: 20px; height: 20px; }
+  .theme-toggle .moon { display: none; }
+  html.dark .theme-toggle .sun { display: none; }
+  html.dark .theme-toggle .moon { display: block; }
+
+  header { text-align: center; margin-bottom: 40px; animation: fade 0.5s ease; }
+  h1 { font-size: clamp(28px, 5vw, 48px); margin: 0 0 12px; font-weight: 700; letter-spacing: -0.02em; }
+  header p { color: var(--muted); max-width: 540px; margin: 0 auto; font-size: 17px; line-height: 1.5; }
+
+  .glass {
+    background: var(--card);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border: 1px solid var(--card-border);
+    box-shadow: var(--shadow-soft);
+    border-radius: 32px;
+    padding: 28px;
+    animation: fade 0.4s ease;
+  }
+  @media (min-width: 640px) { .glass { padding: 40px; } }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 6px;
+    margin-bottom: 28px;
+  }
+  @media (min-width: 640px) { .tabs { grid-template-columns: repeat(4, 1fr); } }
+  .tab {
+    padding: 10px;
+    border: none; background: transparent;
+    border-radius: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .tab.active {
+    background: var(--input-bg);
+    color: var(--fg);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Form */
+  .label { display: block; margin: 0 0 10px 4px; font-size: 14px; font-weight: 600; color: var(--fg); opacity: 0.8; }
+  .sex-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+  .sex-btn {
+    padding: 16px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .sex-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+  .sex-btn.active {
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: transparent;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px var(--primary-shadow);
+  }
+  .sex-btn:active { transform: scale(0.97); }
+
+  .fields { display: grid; gap: 16px; }
+  @media (min-width: 640px) { .fields { grid-template-columns: repeat(3, 1fr); } }
+  .field { position: relative; }
+  .field input {
+    width: 100%;
+    height: 56px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--fg);
+    padding: 0 56px 0 18px;
+    font-size: 16px;
+    font-weight: 500;
+    outline: none;
+    transition: border 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-shadow); }
+  .field .suffix {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    font-size: 14px; font-weight: 500; color: var(--muted);
+    pointer-events: none;
+  }
+  .field.error input { border-color: var(--bmi-red); }
+  .err-msg { color: var(--bmi-red); font-size: 12px; margin: 4px 0 0 4px; }
+
+  .cta {
+    margin-top: 24px;
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 18px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    font-size: 16px; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 30px var(--primary-shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .cta:hover { transform: translateY(-2px); box-shadow: 0 18px 40px var(--primary-shadow); }
+  .cta:active { transform: scale(0.99); }
+
+  /* Result */
+  .result { margin-top: 24px; text-align: center; }
+  .result .small { font-size: 12px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); font-weight: 500; }
+  .bmi-value { font-size: clamp(56px, 12vw, 96px); font-weight: 700; line-height: 1; margin: 12px 0; animation: pop 0.4s ease; }
+  .badge {
+    display: inline-block;
+    padding: 6px 20px;
+    border-radius: 999px;
+    font-size: 14px; font-weight: 600;
+  }
+  .scale { margin-top: 32px; position: relative; }
+  .scale-bar { height: 12px; border-radius: 999px; overflow: hidden; display: flex; }
+  .scale-bar > div { height: 100%; }
+  .marker {
+    position: absolute; top: -6px;
+    width: 4px; height: 24px; border-radius: 4px;
+    background: var(--fg);
+    transform: translateX(-50%);
+    transition: left 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .scale-labels { display: flex; margin-top: 12px; font-size: 11px; color: var(--muted); }
+  .scale-labels span { text-align: center; flex-basis: 0; }
+
+  .show-recs {
+    margin-top: 28px; display: flex; justify-content: center;
+  }
+  .show-recs button {
+    padding: 16px 28px;
+    border: none;
+    border-radius: 18px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    font-weight: 600; font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 12px 30px var(--primary-shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .show-recs button:hover { transform: translateY(-2px); box-shadow: 0 18px 40px var(--primary-shadow); }
+  .show-recs button:active { transform: scale(0.98); }
+
+  /* Recommendations */
+  .rec-title { font-size: 22px; font-weight: 600; margin: 0; }
+  .rec-intro { color: var(--muted); margin: 6px 0 24px; }
+  .grid { display: grid; gap: 16px; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1024px) { .grid.cols-3 { grid-template-columns: repeat(3, 1fr); } }
+  .block {
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .block h4 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+  .block ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .block li { display: flex; gap: 10px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .block li::before {
+    content: ""; flex-shrink: 0; margin-top: 7px;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--primary);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    background: var(--bmi-red); color: var(--bmi-red-fg);
+    padding: 12px 20px; border-radius: 12px;
+    font-size: 14px; font-weight: 500;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    opacity: 0; pointer-events: none;
+    transition: all 0.3s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .footer-line { margin: 40px auto 0; width: 96px; height: 6px; border-radius: 3px; background: rgba(127,127,127,0.15); }
+
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+
+  <div class="container">
+    <button class="theme-toggle" id="themeToggle" aria-label="Сменить тему">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+
+    <header>
+      <h1>Калькулятор ИМТ</h1>
+      <p>Рассчитайте индекс массы тела и получите персональные рекомендации по питанию, тренировкам и режиму дня.</p>
+    </header>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="calc">Калькулятор</button>
+      <button class="tab" data-tab="nutrition">Питание</button>
+      <button class="tab" data-tab="sport">Спорт</button>
+      <button class="tab" data-tab="routine">Режим дня</button>
+    </div>
+
+    <!-- Calculator -->
+    <section class="panel active" id="panel-calc">
+      <div class="glass">
+        <form id="form">
+          <label class="label">Пол</label>
+          <div class="sex-row">
+            <button type="button" class="sex-btn active" data-sex="male">Мужской</button>
+            <button type="button" class="sex-btn" data-sex="female">Женский</button>
+          </div>
+          <div class="fields">
+            <div>
+              <label class="label" for="age">Возраст</label>
+              <div class="field"><input id="age" type="number" inputmode="numeric" placeholder="0" /><span class="suffix">лет</span></div>
+            </div>
+            <div>
+              <label class="label" for="height">Рост</label>
+              <div class="field"><input id="height" type="number" inputmode="numeric" placeholder="0" /><span class="suffix">см</span></div>
+            </div>
+            <div>
+              <label class="label" for="weight">Вес</label>
+              <div class="field"><input id="weight" type="number" inputmode="numeric" placeholder="0" /><span class="suffix">кг</span></div>
+            </div>
+          </div>
+          <button type="submit" class="cta">Рассчитать ИМТ</button>
+        </form>
+      </div>
+
+      <div id="resultCard"></div>
+    </section>
+
+    <section class="panel" id="panel-nutrition"><div class="glass" id="nutritionContent"></div></section>
+    <section class="panel" id="panel-sport"><div class="glass" id="sportContent"></div></section>
+    <section class="panel" id="panel-routine"><div class="glass" id="routineContent"></div></section>
+
+    <div class="footer-line"></div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== Theme ===== */
+(function initTheme(){
+  const saved = localStorage.getItem('theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const t = saved || (prefersDark ? 'dark' : 'light');
+  document.documentElement.classList.toggle('dark', t === 'dark');
+})();
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const isDark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+});
+
+/* ===== State ===== */
+let state = { sex: 'male', result: null, showRecs: false };
+
+/* ===== Toast ===== */
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* ===== Tabs ===== */
+const tabs = document.querySelectorAll('.tab');
+tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+function switchTab(name) {
+  tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  if (name !== 'calc') renderRec();
+}
+
+/* ===== Sex toggle ===== */
+document.querySelectorAll('.sex-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.sex-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.sex = b.dataset.sex;
+  });
+});
+
+/* ===== Calculation ===== */
+function calculateBmi(weight, height) {
+  const h = height / 100;
+  const bmi = Math.round((weight / (h * h)) * 10) / 10;
+  let category, label, color;
+  if (bmi < 18.5) { category = 'underweight'; label = 'Дефицит массы'; color = 'bmi-blue'; }
+  else if (bmi < 25) { category = 'normal'; label = 'Норма'; color = 'bmi-green'; }
+  else if (bmi < 30) { category = 'overweight'; label = 'Избыточный вес'; color = 'bmi-amber'; }
+  else { category = 'obese'; label = 'Ожирение'; color = 'bmi-red'; }
+  return { bmi, category, label, color };
+}
+function bmiToPercent(bmi) {
+  const c = Math.max(15, Math.min(40, bmi));
+  return ((c - 15) / 25) * 100;
+}
+
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const age = +document.getElementById('age').value;
+  const height = +document.getElementById('height').value;
+  const weight = +document.getElementById('weight').value;
+  let ok = true;
+  [['age', age, 1, 120], ['height', height, 50, 260], ['weight', weight, 10, 400]].forEach(([id, v, min, max]) => {
+    const f = document.getElementById(id).parentElement;
+    if (!v || v < min || v > max) { f.classList.add('error'); ok = false; }
+    else f.classList.remove('error');
+  });
+  if (!ok) { toast('Заполните все поля корректно'); return; }
+  state.result = calculateBmi(weight, height);
+  state.showRecs = false;
+  renderResult();
+});
+
+/* ===== Result ===== */
+const segments = [
+  { label: 'Дефицит', color: 'var(--bmi-blue)', weight: 3.5 },
+  { label: 'Норма', color: 'var(--bmi-green)', weight: 6.5 },
+  { label: 'Избыток', color: 'var(--bmi-amber)', weight: 5 },
+  { label: 'Ожирение', color: 'var(--bmi-red)', weight: 10 },
+];
+
+function renderResult() {
+  const r = state.result;
+  if (!r) { document.getElementById('resultCard').innerHTML = ''; return; }
+  const accent = `var(--${r.color})`;
+  const accentFg = `var(--${r.color}-fg)`;
+  const pct = bmiToPercent(r.bmi);
+  const segs = segments.map(s => `<div style="flex-grow:${s.weight};background:${s.color}"></div>`).join('');
+  const segLabels = segments.map(s => `<span style="flex-grow:${s.weight}">${s.label}</span>`).join('');
+  document.getElementById('resultCard').innerHTML = `
+    <div class="glass result" style="margin-top:24px">
+      <p class="small">Ваш индекс массы тела</p>
+      <div class="bmi-value" style="color:${accent}">${r.bmi.toFixed(1)}</div>
+      <span class="badge" style="background:${accent};color:${accentFg}">${r.label}</span>
+      <div class="scale">
+        <div class="scale-bar">${segs}</div>
+        <div style="position:relative;height:12px"><div class="marker" style="left:${pct}%"></div></div>
+        <div class="scale-labels">${segLabels}</div>
+      </div>
+      ${!state.showRecs ? `<div class="show-recs"><button id="showRecsBtn">Показать рекомендации для моего веса</button></div>` : ''}
+    </div>
+  `;
+  const btn = document.getElementById('showRecsBtn');
+  if (btn) btn.addEventListener('click', () => { state.showRecs = true; switchTab('nutrition'); });
+}
+
+/* ===== Content data ===== */
+const nutritionData = {
+  underweight: { title: 'Питание при дефиците массы', intro: 'Цель — мягкий профицит калорий и качественный набор массы за счёт мышц, а не жира.',
+    blocks: [
+      { h: 'Калорийность', items: ['Профицит +300–500 ккал к норме поддержания.','5–6 приёмов пищи в день, включая 2 перекуса.','Не пропускайте завтрак — это первая возможность закрыть энергодефицит.'] },
+      { h: 'Белок (1.6–2 г/кг)', items: ['Курица, индейка, говядина, рыба, яйца.','Творог 5–9%, греческий йогурт, сыр.','Бобовые: чечевица, нут, фасоль.'] },
+      { h: 'Сложные углеводы', items: ['Овсянка, гречка, бурый рис, киноа.','Цельнозерновой хлеб и паста из твёрдых сортов.','Картофель, батат, кукуруза.'] },
+      { h: 'Жиры и добавки', items: ['Орехи, авокадо, оливковое и льняное масло.','Жирная рыба 2 раза в неделю (Омега-3).','Можно использовать гейнер или ореховую пасту в перекусы.'] },
+    ]},
+  normal: { title: 'Питание при нормальном весе', intro: 'Главная задача — удерживать вес и поддерживать здоровье через сбалансированный рацион.',
+    blocks: [
+      { h: 'Баланс БЖУ', items: ['Поддерживающий калораж без выраженного дефицита или профицита.','30% белков / 30% жиров / 40% углеводов.','1.2–1.6 г белка на кг веса.'] },
+      { h: 'Разнообразие', items: ['5 порций овощей и фруктов в день.','Чередуйте источники белка: мясо, рыба, яйца, бобовые.','Цельнозерновые крупы вместо рафинированных.'] },
+      { h: 'Ограничьте', items: ['Сахар и сладкие напитки.','Ультра-обработанные продукты, фастфуд.','Трансжиры (маргарин, дешёвая выпечка).'] },
+      { h: 'Гидратация', items: ['1.5–2 литра чистой воды в день.','Кофе и чай — в меру, без сахара.'] },
+    ]},
+  overweight: { title: 'Питание при избыточном весе', intro: 'Цель — мягкий и устойчивый дефицит калорий с сохранением мышечной массы.',
+    blocks: [
+      { h: 'Калорийность', items: ['Дефицит 300–500 ккал от нормы поддержания (не больше).','Резкие диеты возвращают вес обратно — двигайтесь постепенно.','Дробное питание 4–5 раз в день.'] },
+      { h: 'Что исключить', items: ['Сахар, сладкие напитки, соки из пакетов.','Фастфуд, чипсы, выпечку из белой муки.','Алкоголь — пустые калории.'] },
+      { h: 'Что добавить', items: ['Белок 1.6–2 г/кг: курица, рыба, творог, яйца.','Овощи и зелень в каждый приём пищи.','Сложные углеводы в первой половине дня.','Полезные жиры в умеренных количествах.'] },
+      { h: 'Вода и режим', items: ['1.5–2 литра воды в день.','Стакан воды за 20 минут до еды помогает не переедать.'] },
+    ]},
+};
+nutritionData.obese = nutritionData.overweight;
+
+const sportData = {
+  underweight: { title: 'Спорт при дефиците массы', intro: 'Главная цель — рост мышц. Силовые в приоритете, кардио — по минимуму.',
+    blocks: [
+      { h: 'Силовые тренировки', items: ['3 раза в неделю, 45–60 минут.','Базовые упражнения: приседания, тяга, жим.','3–4 подхода по 8–12 повторов, прогрессия веса.'] },
+      { h: 'Кардио', items: ['1–2 раза в неделю по 20 минут лёгкого кардио.','Лучше всего: ходьба, велосипед в спокойном темпе.','Избегайте долгого бега — он сжигает нужные калории.'] },
+      { h: 'Восстановление', items: ['Минимум 48 часов между тренировками одной группы мышц.','8+ часов сна — мышцы растут во сне.','Питание сразу после тренировки: белок + углеводы.'] },
+    ]},
+  normal: { title: 'Спорт при нормальном весе', intro: 'Разнообразная активность для здоровья, выносливости и силы.',
+    blocks: [
+      { h: 'Силовые', items: ['2–3 раза в неделю.','Полнотельные комплексы или сплит.','Чередуйте упражнения и нагрузку.'] },
+      { h: 'Кардио', items: ['2–3 раза в неделю по 30–40 минут.','Бег, велосипед, плавание, групповые занятия.','Интервальные тренировки 1 раз в неделю.'] },
+      { h: 'Гибкость и баланс', items: ['Йога или растяжка 1–2 раза в неделю.','5–10 минут разминки перед каждой тренировкой.','Заминка и стретчинг после нагрузки.'] },
+    ]},
+  overweight: { title: 'Спорт при избыточном весе', intro: 'Постепенное увеличение нагрузки, забота о суставах и сердце.',
+    blocks: [
+      { h: 'Кардио — основа', items: ['Ходьба 30–60 минут в день в комфортном темпе.','Велосипед или эллипс 2–3 раза в неделю.','Плавание — отличная нагрузка без удара по суставам.'] },
+      { h: 'Силовые', items: ['2 раза в неделю с лёгкими весами или своим весом.','Фокус на крупные группы мышц.','Контроль техники важнее количества повторов.'] },
+      { h: 'Что избегать', items: ['Бега первое время — большая нагрузка на колени.','Прыжков и ударных нагрузок.','Резких рывков и максимальных весов.'] },
+    ]},
+  obese: { title: 'Спорт при ожирении', intro: 'Только щадящая нагрузка, без ударов по суставам. Главное — регулярность.',
+    blocks: [
+      { h: 'С чего начать', items: ['Ходьба 15–20 минут в день, постепенно до 40–60 минут.','Суставная гимнастика каждое утро.','При болях — обязательно проконсультируйтесь с врачом.'] },
+      { h: 'Безопасное кардио', items: ['Плавание и аквааэробика — лучший выбор.','Эллипс или велотренажёр сидя.','Скандинавская ходьба разгружает колени.'] },
+      { h: 'Силовые', items: ['1–2 раза в неделю с тренером.','Упражнения сидя или лёжа.','Лёгкие гантели, эспандеры, своё тело.'] },
+      { h: 'Чего избегать', items: ['Бега, прыжков, степа.','Высокоинтенсивных интервальных тренировок.','Долгих статичных нагрузок на колени.'] },
+    ]},
+};
+
+const routineData = {
+  underweight: { title: 'Режим дня при дефиците массы', intro: 'Цель — восстановить силы, наладить аппетит и качественно набирать массу.',
+    blocks: [
+      { h: 'Сон', items: ['8–9 часов сна — критично для роста и восстановления.','Ложиться до 23:00, вставать в одно и то же время.','Тёмная прохладная комната, без экранов за час до сна.'] },
+      { h: 'Утро', items: ['Стакан воды + плотный завтрак в течение 30–60 минут после пробуждения.','Лёгкая разминка вместо изматывающего кардио.','10–15 минут дневного света для бодрости.'] },
+      { h: 'Питание по часам', items: ['5–6 приёмов пищи каждые 2.5–3 часа.','Калорийный перекус перед сном (творог, орехи, банан).','Не пропускайте приёмы пищи, даже если нет аппетита.'] },
+      { h: 'Активность', items: ['6–8 тысяч шагов в день — без переутомления.','2–3 силовые тренировки в неделю по 45–60 минут.','Минимум интенсивного кардио.'] },
+      { h: 'Восстановление', items: ['Дневной отдых 20–30 минут, если есть возможность.','Дыхательные практики для снятия стресса.','1–2 полных выходных от тренировок в неделю.'] },
+      { h: 'Регулярность', items: ['Главное — стабильность из недели в неделю.','Замеряйте прогресс раз в 1–2 недели.'] },
+    ]},
+  normal: { title: 'Режим дня при нормальном весе', intro: 'Удерживайте форму и здоровье через сбалансированные привычки.',
+    blocks: [
+      { h: 'Сон', items: ['7–9 часов в одно и то же время.','За час до сна — без экранов и яркого света.','Тёмная прохладная комната (18–20 °C).'] },
+      { h: 'Утро', items: ['Стакан воды сразу после пробуждения.','10–15 минут света на улице или у окна.','Лёгкая зарядка или растяжка 5–10 минут.'] },
+      { h: 'Питание', items: ['3 основных приёма + 1–2 перекуса в одно и то же время.','Не ешьте за 2–3 часа до сна.','1.5–2 литра воды в течение дня.'] },
+      { h: 'Активность', items: ['8–10 тысяч шагов в день.','Каждый час вставайте и разминайтесь.','3–4 тренировки в неделю: микс силовых и кардио.'] },
+      { h: 'Стресс и восстановление', items: ['10 минут тишины / медитации в день.','1 полный выходной от тренировок в неделю.','Хобби и общение — не только работа.'] },
+      { h: 'Регулярность', items: ['Главное — стабильность из недели в неделю.','Замеряйте прогресс раз в 1–2 недели.'] },
+    ]},
+  overweight: { title: 'Режим дня при избыточном весе', intro: 'Мягко вводим активность, налаживаем сон и пищевые привычки.',
+    blocks: [
+      { h: 'Сон', items: ['7–8 часов сна — дефицит сна повышает голод.','Стабильное время отхода ко сну — критично для гормонов аппетита.','Никаких поздних ужинов — не позднее, чем за 3 часа до сна.'] },
+      { h: 'Утро', items: ['Стакан тёплой воды натощак.','10–15 минут утренней прогулки вместо лифта.','Белковый завтрак — лучше насыщает на весь день.'] },
+      { h: 'Питание', items: ['4–5 приёмов пищи по расписанию.','Половина тарелки — овощи, четверть — белок, четверть — сложные углеводы.','2 литра воды в день, стакан за 20 минут до еды.'] },
+      { h: 'Активность каждый день', items: ['Цель: 8–10 тысяч шагов. Начните с 5–6 тысяч.','Пешие прогулки 30–45 минут после ужина.','2–3 тренировки в неделю: силовые + умеренное кардио.'] },
+      { h: 'Привычки', items: ['Замените сладкие напитки на воду, чай и кофе без сахара.','Ешьте медленно и без экранов.','Дневник питания первые 2–4 недели помогает увидеть лишнее.'] },
+      { h: 'Регулярность', items: ['Стабильность важнее идеального дня.','Взвешивайтесь не чаще раза в неделю.'] },
+    ]},
+  obese: { title: 'Режим дня при ожирении', intro: 'Главное — щадящий старт, регулярность и забота о суставах и сердце.',
+    blocks: [
+      { h: 'Сон', items: ['8 часов сна — критично для гормонов, регулирующих вес.','При храпе и апноэ обязательно обратитесь к врачу.','Стабильное расписание сна важнее любой диеты.'] },
+      { h: 'Утро без спешки', items: ['Стакан воды натощак и 5–10 минут суставной гимнастики.','Плотный белковый завтрак.','Контроль давления и пульса утром.'] },
+      { h: 'Питание', items: ['5 приёмов пищи небольшими порциями — без долгих голодных пауз.','Исключите фастфуд, сладкие напитки, белый сахар.','2–2.5 литра воды в день.'] },
+      { h: 'Щадящая активность', items: ['Ходьба 20–40 минут в комфортном темпе каждый день.','Плавание и аквааэробика 2–3 раза в неделю.','Эллипс или велотренажёр вместо бега и прыжков.','Силовые с лёгкими весами под контролем тренера.'] },
+      { h: 'Здоровье и контроль', items: ['Регулярные осмотры: давление, сахар, холестерин.','Снижайте вес медленно — 2–4 кг в месяц.','Поддержка близких или специалиста повышает шансы на успех.'] },
+      { h: 'Регулярность', items: ['Стабильность важнее идеального дня.','Не сравнивайте себя с другими.'] },
+    ]},
+};
+
+/* ===== Render ===== */
+function renderBlocks(data, cols3) {
+  const blocks = data.blocks.map(b => `
+    <div class="block">
+      <h4>${b.h}</h4>
+      <ul>${b.items.map(i => `<li><span>${i}</span></li>`).join('')}</ul>
+    </div>
+  `).join('');
+  return `
+    <h3 class="rec-title">${data.title}</h3>
+    <p class="rec-intro">${data.intro}</p>
+    <div class="grid ${cols3 ? 'cols-3' : ''}">${blocks}</div>
+  `;
+}
+
+function renderRec() {
+  const cat = state.showRecs && state.result ? state.result.category : null;
+  const placeholder = `<p style="text-align:center;color:var(--muted)">Сначала рассчитайте ИМТ и нажмите «Показать рекомендации».</p>`;
+  document.getElementById('nutritionContent').innerHTML = cat ? renderBlocks(nutritionData[cat]) : placeholder;
+  document.getElementById('sportContent').innerHTML = cat ? renderBlocks(sportData[cat]) : placeholder;
+  document.getElementById('routineContent').innerHTML = renderBlocks(routineData[cat || 'normal'], true);
+}
+renderRec();
+</script>
+</body>
+</html>
